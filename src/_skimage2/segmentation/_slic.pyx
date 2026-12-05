@@ -342,6 +342,8 @@ def _enforce_label_connectivity_cython(Py_ssize_t[:, :, ::1] segments,
                             connected_segments[coord_list[i, 0],
                                                coord_list[i, 1],
                                                coord_list[i, 2]] = adjacent
+                        if adjacent == current_new_label:
+                            current_new_label += 1
                     else:
                         current_new_label += 1
 

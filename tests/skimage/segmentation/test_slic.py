@@ -3,6 +3,7 @@ from itertools import product
 import numpy as np
 import pytest
 from numpy.testing import assert_equal
+from scipy import ndimage as ndi
 
 from skimage import data, filters, img_as_float
 from _skimage2._shared.testing import run_in_parallel
@@ -477,6 +478,35 @@ def test_enforce_connectivity_mask():
     assert_equal(segments_disconnected, result_disconnected)
     assert_equal(segments_connected_low_max, result_connected)
 
+
+def test_enforce_connectivity_mask_disconnected_labels():
+    shape = (24, 24, 24)
+    rng = np.random.default_rng(27)
+    image = rng.integers(0, 255, size=shape + (3,)).astype(np.float64)
+    image = ndi.uniform_filter(image, size=(3, 3, 3, 1))
+
+    mask_rng = np.random.default_rng(27 + 1000)
+    mask = np.ones(shape, dtype=bool)
+    for _ in range(6):
+        z, y, x = (mask_rng.integers(0, shape[i] - 2) for i in range(3))
+        mask[z : z + 2, y : y + 2, x : x + 2] = False
+
+    segments = slic(
+        image,
+        mask=mask,
+        n_segments=80,
+        compactness=5,
+        enforce_connectivity=True,
+        min_size_factor=0.3,
+        max_size_factor=3,
+        start_label=1,
+        channel_axis=-1,
+    )
+
+    structure = ndi.generate_binary_structure(3, 1)
+    for label in np.unique(segments[mask]):
+        _, n_components = ndi.label(segments == label, structure=structure)
+        assert n_components == 1
 
 def test_slic_zero_mask():
     rng = np.random.RandomState(285590892)
